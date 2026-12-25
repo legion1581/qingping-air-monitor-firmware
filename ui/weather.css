@@ -1,0 +1,75 @@
+/* Weather page (home page 2): iPhone-style current conditions, sunrise/sunset arc, 7-day list */
+.wx .wxbg { position: absolute; inset: 0; }
+.wxfx { position: absolute; inset: 0; overflow: hidden; pointer-events: none; opacity: .999; }  /* group layer kept: fading it never builds one mid-swipe */
+/* layer diet: dimming by colour, not opacity; clipping only for long names (both give an element its own layer) */
+.wxcity { left: 40px; top: 86px; font-size: 28px; color: rgba(255,255,255,.92); max-width: 350px; }
+.wxcity.ell { overflow: hidden; text-overflow: ellipsis; }
+.wxcity .ic { font-size: 26px; margin-right: 6px; vertical-align: -4px; color: rgba(255,255,255,.74); }
+.wxtemp { left: 30px; top: 116px; font-size: 116px; font-weight: 200; line-height: 1; letter-spacing: -3px; }
+.wxcond { left: 40px; top: 236px; font-size: 30px; font-weight: 500; }
+.wxhl { left: 40px; top: 274px; font-size: 23px; color: rgba(255,255,255,.82); }
+.wxcard { position: absolute; background: rgba(0, 0, 0, .22); border-radius: 22px; }
+.wxcard svg { overflow: visible; }
+.wxcard .hd { display: flex; align-items: center; gap: 8px; height: 42px; padding: 12px 20px 0; font-size: 18px;
+              letter-spacing: 1.5px; color: rgba(255, 255, 255, .62); }
+.wxcard .hd .ic { font-size: 22px; }
+.wxsun { left: 400px; top: 86px; width: 290px; height: 214px; }
+.wxsun .nx { margin-left: auto; font-size: 25px; letter-spacing: 0; color: #fff; font-weight: 500; }
+/* in normal flow (header 42 px): arc at y 46, times at 150, daylight at 184 */
+.wxsun .arc { margin: 4px 0 0 10px; height: 104px; }
+.wxsun .arc svg { display: block; }
+.wxsun .st { margin: 0 18px; height: 34px; display: flex; justify-content: space-between; font-size: 24px; }
+.wxsun .st b { font-size: 22px; vertical-align: -3px; margin-right: 3px; color: rgba(255,255,255,.7); font-weight: normal; }
+.wxsun .sd { margin-left: 18px; font-size: 18px; color: rgba(255,255,255,.62); }
+.wxweek { left: 30px; top: 314px; width: 660px; height: 392px; }
+.wxweek .hd { justify-content: space-between; height: 40px; }
+.wxweek .upd { letter-spacing: 0; }
+.wr { height: 50px; display: flex; align-items: center; padding: 0 22px;
+      border-top: 1px solid rgba(255, 255, 255, .13); }
+.wr .dn { width: 108px; font-size: 26px; font-weight: 500; }
+.wr .di { width: 50px; height: 46px; display: flex; align-items: center; }
+.wr .pp { width: 62px; font-size: 19px; color: #8fdcff; font-weight: 500; padding-left: 4px; }
+.wr .lo { width: 66px; text-align: right; font-size: 26px; color: rgba(255,255,255,.6); }
+.wr .bar { display: grid; width: 220px; height: 8px; border-radius: 4px; background: rgba(0, 0, 0, .28); margin: 0 18px; }
+/* range and today's dot stacked in one grid cell, placed by margin-left (% of the bar) */
+.wr .bar b, .wr .bar i { grid-area: 1 / 1; justify-self: start; align-self: start; }
+.wr .bar b { display: block; height: 8px; border-radius: 4px; }
+.wr .bar i { margin-top: -3px; width: 14px; height: 14px; border-radius: 7px; background: #fff;
+             border: 2px solid rgba(0, 0, 0, .35); box-sizing: border-box; }
+.wr .hi { width: 66px; text-align: right; font-size: 26px; }
+.wxempty { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; }
+.wxempty .et { font-size: 30px; opacity: .85; text-align: center; max-width: 560px; white-space: normal; line-height: 1.3; }
+.wxempty .bt { width: 420px; }
+
+/* effects: transform / opacity animations only */
+.wxfx i { position: absolute; display: block; will-change: transform; }
+.wxfx .rn { top: -90px; width: 2px; border-radius: 1px;
+            background: linear-gradient(rgba(190, 215, 255, 0), rgba(205, 228, 255, .95));
+            animation: wxrain linear infinite; }
+@keyframes wxrain { from { transform: translate3d(0, 0, 0) rotate(7deg); }
+                    to { transform: translate3d(-110px, 900px, 0) rotate(7deg); } }
+.wxfx .sn { top: -20px; border-radius: 50%; background: #fff; animation: wxsnow linear infinite; }
+@keyframes wxsnow {
+  0% { transform: translate3d(0, 0, 0); }
+  25% { transform: translate3d(var(--sx), 190px, 0); }
+  50% { transform: translate3d(0, 380px, 0); }
+  75% { transform: translate3d(calc(var(--sx) * -1), 570px, 0); }
+  100% { transform: translate3d(0, 760px, 0); }
+}
+.wxfx .cl { left: -700px; border-radius: 50%;
+            background: radial-gradient(ellipse at center, rgba(255, 255, 255, .5) 0%, rgba(255, 255, 255, 0) 70%);
+            animation: wxcloud linear infinite; }
+@keyframes wxcloud { from { transform: translate3d(0, 0, 0); } to { transform: translate3d(1500px, 0, 0); } }
+.wxfx .fg { left: -720px; width: 2160px; height: 220px;
+            background: radial-gradient(ellipse at center, rgba(235, 240, 245, .4), rgba(235, 240, 245, 0) 70%);
+            animation: wxfog ease-in-out infinite alternate; }
+@keyframes wxfog { from { transform: translate3d(0, 0, 0); } to { transform: translate3d(720px, 0, 0); } }
+.wxfx .star { border-radius: 50%; background: #fff; will-change: opacity; animation: wxtw ease-in-out infinite alternate; }
+@keyframes wxtw { from { opacity: .12; } to { opacity: .95; } }
+.wxfx .glow { right: -200px; top: -200px; width: 600px; height: 600px; border-radius: 50%;
+              background: radial-gradient(circle, rgba(255, 236, 170, .38), rgba(255, 236, 170, 0) 65%);
+              animation: wxglow 8s ease-in-out infinite alternate; }
+@keyframes wxglow { from { transform: scale(.9); opacity: .7; } to { transform: scale(1.08); opacity: 1; } }
+.wxfx .fl { inset: 0; background: #dfe8ff; opacity: 0; will-change: opacity; animation: wxflash 9s linear infinite; }
+@keyframes wxflash { 0%, 60% { opacity: 0; } 61% { opacity: .55; } 62% { opacity: .05; } 63.5% { opacity: .4; }
+                     66%, 100% { opacity: 0; } }

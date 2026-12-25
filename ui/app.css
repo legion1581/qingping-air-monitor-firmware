@@ -1,0 +1,139 @@
+/* Qingping Air Monitor 2 UI, HTML/CSS port (same geometry as the Qt Quick and LVGL apps). */
+@font-face { font-family: "Material Icons"; src: url(fonts/MaterialIcons-Regular.ttf); }
+
+* { box-sizing: border-box; }
+html, body {
+  margin: 0; width: 720px; height: 720px; overflow: hidden;
+  background: #000; color: #fff;
+  font-family: Roboto, sans-serif; font-size: 30px;
+  -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent;
+}
+/* the whole UI; pixel shift moves it by left/top. Not by a transform: a transformed #app made
+   WebKit paint the screen saver's and dialogs' backgrounds below the page layers (see-through) */
+#app { position: absolute; left: 0; top: 0; width: 720px; height: 720px; overflow: hidden; }
+.abs { position: absolute; }
+.off { display: none !important; }
+.t { position: absolute; white-space: nowrap; line-height: normal; }
+.din { font-family: "DIN Condensed"; }
+.ic { font-family: "Material Icons"; line-height: 1; font-weight: normal; font-style: normal; }
+.med { font-weight: 500; }
+.hc { left: 0; width: 720px; text-align: center; }
+/* Scrollbars hidden with ::-webkit-scrollbar only: with scrollbar-width set, WPE 2.54 keeps its own
+   overlay scrollbar and repaints it (invisible) for every frame of a 3 s fade after each scroll, ~10 ms
+   of main thread a frame. A custom (display: none) scrollbar is never painted. */
+.scroller-x { overflow-x: scroll; overflow-y: hidden; touch-action: pan-x; }
+.scroller-y { overflow-y: scroll; overflow-x: hidden; touch-action: pan-y; }
+.scroller-x::-webkit-scrollbar, .scroller-y::-webkit-scrollbar { display: none; }
+
+/* layers */
+.shade { position: absolute; left: 0; top: 0; width: 720px; height: 720px; background: #000; opacity: 0;
+         pointer-events: none; will-change: opacity; }
+.screen { position: absolute; left: 0; top: 0; width: 720px; height: 720px; background: #000;
+          overflow: hidden; will-change: transform; }
+
+/* home pager: 3 stacked pages moved by transform (app.js buildHome), loops */
+#pager { position: absolute; left: 0; top: 0; width: 720px; height: 720px; overflow: hidden; touch-action: none; z-index: 0; }
+#pager > .page { position: absolute; left: 0; top: 0; width: 720px; height: 720px; will-change: transform;
+                background: #000; }
+
+/* header */
+/* Layer diet: WebKit gives every positioned, clipped or semi-transparent element its own RenderLayer,
+   and each page swipe re-walks all of them. So inside the pages, items are stacked in one grid cell
+   (.gst > *) and placed by margins, and dimmed by colour alpha instead of opacity. */
+.gst { display: grid; }
+.gst > * { grid-area: 1 / 1; justify-self: start; align-self: start; }
+#hdr { position: absolute; left: 0; top: 0; width: 720px; height: 72px; pointer-events: none; }
+#hdr > .t { position: static; }
+#dots { position: absolute; top: 30px; left: 0; width: 720px; display: flex; justify-content: center; gap: 10px; }
+#dots i { width: 10px; height: 10px; border-radius: 5px; background: rgba(255,255,255,.3); transition: background-color 150ms; }
+#dots i.on { background: rgba(255,255,255,.95); }
+.batt { margin: 23px 0 0 646px; width: 46px; height: 26px; border: 2px solid #fff; border-radius: 7px; }
+.batt b { margin: 2px; height: 18px; border-radius: 4px; background: #22dd66; }
+.batt .bolt { width: 42px; height: 22px; font-size: 22px; line-height: 22px;
+              text-align: center; color: #fff; text-shadow: 0 0 2px #000, 0 0 2px #000, 0 0 3px #000; }
+
+/* round icon button (hit area 12 px larger, like the QML MouseArea margins) */
+.btn { position: absolute; border-radius: 50%; background: #262626; display: flex; align-items: center;
+       justify-content: center; transition: transform 120ms cubic-bezier(.215,.61,.355,1), background-color 120ms; }
+.btn::after { content: ""; position: absolute; inset: -12px; }
+.hit::after { content: ""; position: absolute; inset: -12px; }
+.btn.down { background: #404040; transform: scale(.92); }
+
+/* air page */
+#mainclip { left: 30px; top: 102px; width: 660px; height: 218px; overflow: hidden; }
+/* no will-change on #main and the cards: they only move for 300 ms on a tap (WebKit gives them a
+   layer for that by itself); a layer each at rest made 3D page transitions draw the whole page
+   through an offscreen surface every frame */
+#main { position: absolute; left: 0; top: 0; width: 660px; height: 218px; }
+#main > .main-sr { justify-self: end; }
+#mainbar { margin-left: 20px; width: 24px; height: 218px; border-radius: 12px; transition: background-color 100ms; }
+#ring { left: 30px; top: 350px; width: 660px; height: 340px; overflow: hidden; }
+.card { position: absolute; left: 0; top: 0; width: 320px; height: 100px; display: flex; align-items: flex-start;
+        border-radius: 20px; background-color: color-mix(in srgb, var(--c, #000) 20%, transparent); }
+.card.down { background-color: color-mix(in srgb, var(--c, #000) 35%, transparent); }
+.card .lvbar { margin: 20px 0 0 20px; width: 18px; height: 60px; flex: none; }
+.card .cv { margin: 4px 0 0 20px; font-size: 82px; line-height: normal; white-space: nowrap; }
+.card .cr { margin: 15px 20px 0 auto; display: flex; flex-direction: column; align-items: flex-end; font-size: 24px;
+            line-height: normal; white-space: nowrap; }
+.card .cr .cn { height: 35px; color: rgba(254,254,254,.6); }
+.card .cr .cu { color: rgba(254,254,254,.3); }
+.lvbar { border-radius: 9px; border: 2px solid rgba(0,0,0,.43); transition: background-color 100ms; }
+
+/* sub pages */
+.sub .title { left: 121px; top: 42px; }
+.sub .body { position: absolute; left: 0; top: 100px; width: 720px; height: 620px; }
+.band { position: absolute; left: 30px; width: 660px; height: 50px; border-radius: 25px; opacity: 0; }
+.band .t { top: 50%; transform: translateY(-50%); font-size: 28px; }
+
+/* history */
+.hchart { left: -20px; top: 125px; width: 710px; height: 357px; border-radius: 20px; background: #1c1c1c; }
+.hchart { direction: rtl; }   /* starts scrolled to the newest bars (the right end) */
+.hchart .inner { position: relative; height: 357px; direction: ltr; }
+.hsvg { position: absolute; left: 0; top: 0; overflow: visible; }
+.htag { position: absolute; left: 22px; z-index: 2; font-size: 22px; opacity: .45; pointer-events: none; }
+.track { position: absolute; top: 30px; width: 20px; height: 260px; border-radius: 10px;
+         background: linear-gradient(#2c2c2c, #1c1c1c); }
+.track.sel { background: linear-gradient(#4a4a4a, #1c1c1c); }
+.fills { position: absolute; z-index: 1; pointer-events: none; left: 0; top: 0; height: 357px; transform-origin: 0 290px; will-change: transform; }
+.fill { position: absolute; width: 20px; border-radius: 10px; }
+.fill.sel { border: 2px solid #fff; }
+.blab { position: absolute; z-index: 1; top: 306px; font-size: 24px; opacity: .6; white-space: nowrap; transform: translateX(-50%); }
+.pill { left: 30px; top: 510px; width: 660px; height: 80px; border-radius: 20px; background: #1c1c1c; }
+.knob { position: absolute; left: 6px; top: 6px; width: 324px; height: 68px; border-radius: 16px; background: #333;
+        transition: transform 220ms cubic-bezier(.215,.61,.355,1); }
+.pill .opt { position: absolute; top: 0; width: 330px; height: 80px; display: flex; align-items: center; justify-content: center; }
+
+/* settings / Wi-Fi */
+.row { position: absolute; left: 30px; width: 660px; height: 96px; border-radius: 20px; background: #1c1c1c;
+       transition: background-color 120ms; }
+.row.down { background: #2e2e2e; }
+.row .t { top: 50% !important; transform: translateY(-50%); }
+.bars { position: absolute; left: 28px; top: 32px; width: 36px; height: 32px; }
+.bars i { position: absolute; bottom: 0; width: 7px; border-radius: 2px; background: #fff; opacity: .25; }
+.bars i.on { opacity: .95; }
+.tag { position: absolute; right: 74px; top: 50%; transform: translateY(-50%); font-size: 22px; opacity: .5; }
+#wlist { position: absolute; left: 0; top: 150px; width: 720px; height: 470px; }
+.toast { position: absolute; left: 110px; width: 500px; top: 300px; padding: 30px 20px; border-radius: 24px;
+         background: #262626; text-align: center; font-size: 28px; z-index: 5; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.spin { width: 64px; height: 64px; margin: 0 auto 18px; border-radius: 50%; border: 6px solid #444;
+        border-top-color: #fff; animation: spin 900ms linear infinite; }
+
+/* on-screen keyboard (password entry) */
+.field { position: absolute; left: 30px; top: 24px; width: 660px; height: 84px; border-radius: 20px; background: #1c1c1c; }
+.field .val { position: absolute; left: 28px; right: 90px; top: 50%; transform: translateY(-50%); font-size: 34px;
+              white-space: nowrap; overflow: hidden; }
+.field .val b { display: inline-block; width: 2px; height: 38px; background: #4aa8ff; vertical-align: middle;
+                margin-left: 2px; animation: blink 1s steps(1) infinite; }
+@keyframes blink { 50% { opacity: 0; } }
+.kbd { position: absolute; left: 8px; bottom: 6px; width: 704px; }   /* sits on the bottom edge */
+.kbd .krow:last-child { margin-bottom: 0; }
+.krow { display: flex; gap: 6px; height: 88px; margin-bottom: 8px; }
+.key { flex: 1 1 0; border-radius: 14px; background: #262626; display: flex; align-items: center;
+       justify-content: center; font-size: 34px; }
+.key.fn { background: #1a1a1a; font-size: 26px; }
+.key.go { background: #1d6fd1; font-size: 28px; }
+.key.go.dis { opacity: .35; }
+.key.down { background: #4a4a4a; }
+.key.go.down { background: #2c86f0; }
+.key.ghost { visibility: hidden; flex-grow: .5; }
