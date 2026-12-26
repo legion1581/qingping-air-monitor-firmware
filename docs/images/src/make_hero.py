@@ -73,7 +73,7 @@ f_sub = f('BarlowCondensed-SemiBold.ttf', 34)
 ph = 60
 l1h = d.textbbox((0, 0), line1, font=f_l1, anchor='lt')[3]
 l2h = d.textbbox((0, 0), line2, font=f_l2, anchor='lt')[3]
-top = (H - (ph + 36 + l1h + 16 + l2h + 46 + 6 + 34 + 110)) // 2 - 70   # above the bright tabletop
+top = (H - (ph + 36 + l1h + 16 + l2h + 46 + 6)) // 2 - 80   # above the bright tabletop
 
 pw = d.textlength(pill, font=f_pill) + 60
 d.rounded_rectangle([LX, top, LX + pw, top + ph], radius=ph // 2, outline=ACC, width=3)
@@ -95,20 +95,5 @@ img.alpha_composite(glow); img.alpha_composite(gi)
 d = ImageDraw.Draw(img)
 ly = tb[3] + 46
 d.rectangle([LX, ly, LX + 150, ly + 6], fill=ACC)
-# features as solid blue labels: plain text over the bright tabletop was hard to read
-f_chip = f('BarlowCondensed-SemiBold.ttf', 32)
-cx, cy, chh = LX, ly + 34, 54
-for lab in ('Home Assistant', 'Apple HomeKit', 'Bluetooth proxy', None, 'MQTT', 'SIP phone', 'Weather', 'Browser UI', 'No cloud'):
-    if lab is None:                                                   # second row
-        cx, cy = LX, cy + chh + 16
-        continue
-    cw = d.textlength(lab, font=f_chip) + 40
-    sh_ = Image.new('RGBA', (W, H), (0, 0, 0, 0))                     # soft shadow under each label
-    ImageDraw.Draw(sh_).rounded_rectangle([cx, cy + 4, cx + cw, cy + chh + 4], radius=chh // 2, fill=(0, 10, 30, 110))
-    img.alpha_composite(sh_.filter(ImageFilter.GaussianBlur(6)))
-    d = ImageDraw.Draw(img)
-    d.rounded_rectangle([cx, cy, cx + cw, cy + chh], radius=chh // 2, fill=(37, 128, 245))
-    d.text((cx + cw / 2, cy + chh / 2), lab, font=f_chip, fill=(255, 255, 255), anchor='mm')
-    cx += cw + 14
 img.convert('RGB').save(out, quality=90)
 print(out)

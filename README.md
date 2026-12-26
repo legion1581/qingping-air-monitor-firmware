@@ -2,6 +2,19 @@
 
 ![Custom firmware on the Qingping Air Monitor 2](docs/images/hero.jpg)
 
+<p align="center">
+  <a href="https://github.com/legion1581/qingping-air-monitor-2-firmware/releases/latest"><img alt="Latest version" src="https://img.shields.io/github/v/release/legion1581/qingping-air-monitor-2-firmware?label=version&color=2580f5"></a>
+  <a href="#custom-firmware-for-the-qingping-air-monitor-2"><img alt="Device: CGS2" src="https://img.shields.io/badge/device-CGS2-2580f5"></a>
+  <a href="#custom-firmware-for-the-qingping-air-monitor-2"><img alt="SoC: PX30" src="https://img.shields.io/badge/SoC-Rockchip%20PX30-2580f5"></a>
+  <a href="#custom-firmware-for-the-qingping-air-monitor-2"><img alt="Debian 13" src="https://img.shields.io/badge/Debian-13-A81D33?logo=debian&logoColor=white"></a>
+  <a href="LICENSE"><img alt="MIT licence" src="https://img.shields.io/badge/licence-MIT-3da639"></a><br>
+  <a href="#what-works"><img alt="Home Assistant" src="https://img.shields.io/badge/Home%20Assistant-18BCF2?logo=homeassistant&logoColor=white"></a>
+  <a href="#what-works"><img alt="Apple HomeKit" src="https://img.shields.io/badge/Apple%20HomeKit-FF9500?logo=apple&logoColor=white"></a>
+  <a href="#what-works"><img alt="MQTT" src="https://img.shields.io/badge/MQTT-660066?logo=mqtt&logoColor=white"></a>
+  <a href="#what-works"><img alt="Bluetooth proxy" src="https://img.shields.io/badge/Bluetooth%20proxy-0082FC?logo=bluetooth&logoColor=white"></a>
+  <a href="#what-works"><img alt="SIP phone" src="https://img.shields.io/badge/SIP%20phone-22B455"></a>
+</p>
+
 A custom firmware for the **Qingping Air Monitor 2** (CGS2), built on Debian 13 with a 6.1 kernel and a
 web interface drawn by WPE WebKit on the Mali GPU, at 50–60 fps. It works without Qingping's cloud
 and talks to Home Assistant (over MQTT) and Apple HomeKit. Updates arrive over Wi-Fi from this repository's releases.
