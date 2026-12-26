@@ -8,6 +8,25 @@ repository, and the firmware can run your changed copies of them:
 | [`ui/`](../ui) | The interface: HTML, CSS and JavaScript, no build step | a text editor |
 | [`backend/`](../backend) | `airsvc`, the local back end: sensors, settings, Wi-Fi, Bluetooth, Home Assistant, phone, updates | C, built with Docker |
 
+## Two ways to change things
+
+- **Packages, services and small edits:** turn on *Settings → System → Developer → Keep system
+  changes* and edit the system directly. A firmware update sets these changes aside.
+- **Your own interface or back end:** put it in `/data/custom` and name it in `custom.conf`. It
+  stays through updates.
+
+| | Edit the system directly | Your copy in `/data/custom` |
+|---|---|---|
+| Survives a restart | with *Keep system changes* on | always |
+| Survives a firmware update | no, moved to `/data/root/old` | yes |
+| Gets the new interface from an update | yes | no, you stay on your copy |
+| Top button pressed 5 times | restarts without all your system changes | back to the built-in interface |
+
+You can use both at once. Details of the first way are under
+[Keeping changes to the system](#keeping-changes-to-the-system).
+
+## Your own interface or back end
+
 You choose where each part runs from in one file on the monitor, `/data/custom/custom.conf`.
 Without it, both come from the firmware itself:
 
@@ -120,9 +139,11 @@ reboot
 The layer then lives in `/data/root`, and everything you change in the system is kept. A shell
 over SSH or adb says when it opens which mode is running. Some things to know:
 
-- **It belongs to one firmware version.** When a new version starts, it begins with a fresh layer.
-  Your last changes are moved to `/data/root/old`, to copy back what you still need; if the update
-  rolls back, they return by themselves. Keep your own files, and a script that repeats your
+- **It belongs to one firmware version.** After an update, the monitor starts with the new version's
+  plain system: packages you installed, edits in `/etc` and your own services are not in it, because
+  old files on top of a new system can break it. They aren't deleted but moved to `/data/root/old`
+  (only the latest set), to copy back what you still need. New changes are then kept again, and if
+  the update rolls back, the old ones return by themselves. Keep your own files, and a script that repeats your
   setup, in `/data` (outside `/data/root`), which updates never touch.
 - **Don't edit `/data/root` directly** while it is in use: change the files through `/` as usual.
 - **It can't lock you out.** A start counts as healthy once the interface has been up for 90 s.
