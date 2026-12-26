@@ -1,6 +1,6 @@
 # Custom firmware for the Qingping Air Monitor 2
 
-![Custom firmware on the Qingping Air Monitor 2](docs/images/hero.jpg)
+![Custom firmware on the Qingping Air Monitor 2](docs/images/air-monitor-2.jpg)
 
 <p align="center">
   <a href="https://github.com/legion1581/qingping-air-monitor-2-firmware/releases/latest"><img alt="Latest version" src="https://img.shields.io/github/v/release/legion1581/qingping-air-monitor-2-firmware?label=version&color=2580f5"></a>
