@@ -636,22 +636,26 @@ function openHistory(s) {
   const when = el('div', null, side, { fontSize: sideFont, opacity: .35, lineHeight: 'normal', whiteSpace: 'nowrap' });
   el('div', null, side, { fontSize: sideFont, opacity: .35, lineHeight: 'normal' }, s === S.press && NOW && NOW.x && NOW.x.u ? NOW.x.u : m.unit);
 
-  // one chart: a horizontal scroller of bars; geometry in px inside the chart
+  // one horizontal scroller for the page. Two charts sit in it one above the other, so they move as
+  // one; two scrollers copying each other's position drift apart and cut each other's momentum
+  const SY = 125, scroller = el('div', 'abs scroller-x hchart', null, { top: px(SY), height: px(split ? 372 : 357) });
+  const wide = el('div', 'inner', scroller, { height: px(split ? 372 : 357),
+    willChange: 'transform' });      // stays painted in full: the first scroll would wait for the bars off screen
+  // the two panels are the scroller's own (opaque, fixed) background: cheaper than a see-through layer
+  if (split) scroller.style.background = 'linear-gradient(#1c1c1c 162px, #000 162px, #000 172px, #1c1c1c 172px)';
+  // one chart: bars; geometry in px inside the chart
   function makeChart(top, height, tTop, tH, labels, tag) {
-    const chart = el('div', 'abs scroller-x hchart', body, { top: px(top), height: px(height) });
-    const inner = el('div', 'inner', chart, { height: px(height) });
+    const inner = split ? el('div', 'abs', wide, { top: px(top - SY), right: 0, height: px(height) }) : wide;
     if (tag) el('div', 'htag', body, { top: px(top + 8) }, tag);
-    return { chart, inner, top, height, tTop, tH, labels, bars: [], hist: null };
+    return { inner, top, height, tTop, tH, labels, bars: [], hist: null };
   }
   const charts = split
     ? [makeChart(125, 162, 36, 104, false, 'Indoor'), makeChart(297, 200, 36, 104, true, 'Outdoor')]
     : [makeChart(125, 357, 30, 260, true, '')];
-  if (split) {   // the two charts scroll together
-    charts.forEach((c, k) => c.chart.addEventListener('scroll', () => {
-      const d = charts[1 - k].chart;
-      if (Math.abs(d.scrollLeft - c.chart.scrollLeft) > 1) d.scrollLeft = c.chart.scrollLeft;
-    }, { passive: true }));
-  }
+  body.appendChild(scroller);
+  if (split) el('div', 'abs', body, { left: '670px', top: px(SY + 142), width: '20px', height: '50px', pointerEvents: 'none',   // rounded inner corners
+    background: 'radial-gradient(circle at 0 0, transparent 20px, #000 20.5px) 0 0 / 20px 20px no-repeat, ' +
+      'radial-gradient(circle at 0 20px, transparent 20px, #000 20.5px) 0 30px / 20px 20px no-repeat' });
 
   const pill = el('div', 'abs pill', body);
   const knob = el('div', 'knob', pill);
@@ -708,6 +712,7 @@ function openHistory(s) {
     const base = c.tTop + c.tH;
     c.inner.textContent = '';
     c.inner.style.width = px(W);
+    c.W = W; wide.style.width = px(Math.max(...charts.map(k => k.W || 0)));
     const bg = svgEl('svg', c.inner, { width: W, height: c.height, class: 'hsvg' });
     const defs = svgEl('defs', bg, {});
     const id = 'hg' + (++gradN);
@@ -742,7 +747,7 @@ function openHistory(s) {
       if (i >= 0 && i < n) select(i);
     };
     // the scroller is right-to-left, so it starts at the newest bars without a forced layout
-    if (!first) c.chart.scrollLeft = 0;
+    if (!first) scroller.scrollLeft = 0;
     fills.animate([{ transform: 'scaleY(0)' }, { transform: 'none' }],
                   { duration: 450, easing: EASE_OUT, delay: first ? 150 : 0, fill: 'backwards' });
   }
