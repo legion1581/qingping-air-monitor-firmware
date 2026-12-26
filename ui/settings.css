@@ -250,3 +250,10 @@
 .ot-n { font-size: 22px; opacity: .45; margin-top: 14px; width: 600px; text-align: center; line-height: 1.35; }
 .ot-a { display: flex; gap: 16px; width: 600px; margin-top: 16px; }
 .ot-a .bt { flex: 1 1 0; margin: 0; height: 80px; }
+
+/* Apple HomeKit: QR code and setup code */
+.hkbox { display: flex; align-items: center; gap: 28px; margin: 24px 28px 6px; }
+.hkbox canvas { flex: none; width: 261px; height: 261px; border-radius: 18px; }
+.hkside small { display: block; font-size: 24px; color: #8e8e93; }
+.hkside b { display: block; font-size: 46px; font-weight: 600; margin: 4px 0 14px; white-space: nowrap; }
+.hkside p { margin: 0; font-size: 24px; line-height: 1.35; color: #b0b0b6; }

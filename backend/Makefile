@@ -15,7 +15,11 @@ airsvc: $(SRC) $(DEPS)
 btproxy/btproxy: btproxy/btproxy.c btproxy/mdns.inc.c
 	$(CC) $(CFLAGS) -static -o $@ $<
 
+# the HomeKit accessory, a separate program (built-in: /opt/qpam/homekit)
+homekit/homekit: homekit/homekit.c homekit/srp.inc.c btproxy/mdns.inc.c $(wildcard common/third_party/monocypher/*)
+	$(CC) $(CFLAGS) -static -Icommon -o $@ $< common/third_party/monocypher/*.c -lm
+
 clean:
-	rm -f airsvc btproxy/btproxy
+	rm -f airsvc btproxy/btproxy homekit/homekit
 
 .PHONY: clean

@@ -211,6 +211,7 @@ function buildSettings() {
   HUB.btr = sRow(c, { icon: SI.bt, color: COL.blue, label: 'Bluetooth', value: '', chev: 1, onTap: () => btPage() });
   HUB.ha = sRow(c, { icon: SI.home, color: COL.ha, label: 'Home Assistant', value: '', chev: 1, onTap: () => haSettingsPage() });
   HUB.mqtt = sRow(c, { icon: SI.mqtt, color: COL.mqtt, label: 'MQTT', value: '', chev: 1, onTap: () => mqttPage() });
+  HUB.hk = sRow(c, { icon: SI.home, color: '#ff9500', label: 'Apple HomeKit', value: '', chev: 1, onTap: () => homekitPage() });
   HUB.phone = sRow(c, { icon: '\ue0b0', color: '#22b455', label: 'Phone', value: '', chev: 1, onTap: () => phonePage() });
 
   c = secCard(flow, 'Home screens');
@@ -256,6 +257,7 @@ const STD = [['0', 'China', 'GB 3095 / GB/T 18883 bands'], ['1', 'United States'
 function hubValues() {
   if (!HUB.disp) return;
   HUB.mqtt.set(on1('mqtt') ? (SET._mqtt_status || 'On') : 'Off');
+  HUB.hk.set(on1('homekit') ? 'On' : 'Off');
   HUB.disp.set(+SET.saver ? `Saver after ${SET.saver} min` : 'Saver off');
   HUB.snd.set(`Volume ${SET.volume} %`);
   HUB.units.set(`°${SET.temp_unit} · ${SET.voc_unit === 'index' ? 'VOC index' : 'eTVOC'}`);
@@ -373,6 +375,89 @@ function btPage() {
   load().then(() => scan());
   timer = setInterval(load, 2500);
   scr._dispose = () => { clearInterval(timer); btRefresh(); };
+  push(scr);
+}
+
+// ---------- Apple HomeKit ----------
+// QR code, version 1-M (21 x 21, up to 20 letters and digits): all a HomeKit setup code needs
+function qr1(text) {
+  const A = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ $%*+-./:', bits = [];
+  const put = (v, n) => { while (n--) bits.push(v >> n & 1); };
+  put(2, 4); put(text.length, 9);
+  for (let i = 0; i < text.length; i += 2)
+    i + 1 < text.length ? put(A.indexOf(text[i]) * 45 + A.indexOf(text[i + 1]), 11) : put(A.indexOf(text[i]), 6);
+  put(0, Math.min(4, 128 - bits.length));
+  while (bits.length % 8) bits.push(0);
+  for (let p = 0xec; bits.length < 128; p ^= 0xec ^ 0x11) put(p, 8);
+  // error correction: 10 bytes, GF(256) with 0x11d
+  const mul = (a, b) => { let r = 0; for (; b; b >>= 1) { if (b & 1) r ^= a; a = a << 1 ^ (a & 128 ? 0x11d : 0); } return r; };
+  let g = [1];
+  for (let i = 0, r = 1; i < 10; i++, r = mul(r, 2)) {
+    const n = g.concat(0); g.forEach((c, k) => { n[k + 1] ^= mul(c, r); }); g = n;
+  }
+  const ec = Array(10).fill(0);
+  for (let i = 0; i < 16; i++) {
+    const f = parseInt(bits.slice(i * 8, i * 8 + 8).join(''), 2) ^ ec.shift();
+    ec.push(0); for (let k = 0; k < 10; k++) ec[k] ^= mul(g[k + 1], f);
+  }
+  ec.forEach(v => put(v, 8));
+  const m = Array.from({ length: 21 }, () => Array(21).fill(null));
+  for (const [y0, x0] of [[0, 0], [0, 14], [14, 0]])
+    for (let y = -1; y < 8; y++) for (let x = -1; x < 8; x++) if (m[y0 + y] && x0 + x >= 0 && x0 + x < 21) {
+      const d = Math.max(Math.abs(y - 3), Math.abs(x - 3));
+      m[y0 + y][x0 + x] = d === 3 || d < 2 ? 1 : 0;
+    }
+  for (let i = 8; i < 13; i++) m[6][i] = m[i][6] = i & 1 ^ 1;
+  // format: level M, mask 0
+  let f = 0; for (let i = 0; i < 10; i++) f = f << 1 ^ (f >> 9) * 0x537;
+  f = f ^ 0x5412;
+  for (let i = 0; i < 15; i++) {
+    const v = f >> i & 1;
+    if (i < 6) m[i][8] = v; else if (i < 8) m[i + 1][8] = v; else m[6 + i][8] = v;
+    if (i < 8) m[8][20 - i] = v; else if (i === 8) m[8][7] = v; else m[8][14 - i] = v;
+  }
+  m[13][8] = 1;
+  let k = 0, up = true;
+  for (let x = 20; x > 0; x -= 2, up = !up) {
+    if (x === 6) x--;
+    for (let j = 0; j < 21; j++) for (let s = 0; s < 2; s++) {
+      const y = up ? 20 - j : j, c = x - s;
+      if (m[y][c] === null) m[y][c] = (bits[k++] || 0) ^ ((y + c) % 2 === 0 ? 1 : 0);
+    }
+  }
+  return m;
+}
+function homekitPage() {
+  const { scr, flow } = sPage('Apple HomeKit');
+  const c = secCard(flow);
+  c.style.marginTop = '10px';
+  swKey(c, { label: 'HomeKit', sub: 'The Home app on iPhone, iPad and Mac reads this monitor' }, 'homekit', () => { draw(null); setTimeout(load, 1200); });
+  const stR = sRow(c, { label: 'Status', value: '…' });
+  const box = el('div', 'hkbox', flow), cv = el('canvas', null, box), side = el('div', 'hkside', box);
+  el('small', null, side, null, 'Setup code');
+  const code = el('b', null, side, null, '');
+  el('p', null, side, null, 'In the Home app tap + and Add Accessory, then point the camera at this code. The iPhone has to be on the same Wi-Fi network.');
+  const warn = note(flow, 'The Home app will say that this accessory is not certified. Tap Add Anyway.');
+  const rc = secCard(flow), rm = sRow(rc, { label: 'Remove from HomeKit', sub: 'Ends all pairings and makes a new setup code', chev: 1, onTap: () =>
+    confirmBox('Remove from HomeKit?', 'The Home app loses this monitor. Delete it there as well.', 'Remove', true,
+      () => get('api/homekit/reset').then(() => setTimeout(load, 1500))) });
+  let shown = '';
+  function draw(r) {
+    const on = on1('homekit'), h = on && r && r.run;
+    show(stR.r, on); show(box, !!(h && !h.paired)); show(warn, !!(h && !h.paired)); show(rc, !!h); show(rm.r, !!h);
+    stR.set(!h ? 'Starting…' : h.pairing && !h.paired ? 'Pairing…' : h.locked && !h.paired ? 'Locked: too many wrong codes' :
+      !h.paired ? 'Ready to pair' : h.clients ? 'Connected' : 'Paired');
+    if (!h || h.uri === shown) return;
+    shown = h.uri; setText(code, h.code);
+    const m = qr1(h.uri), z = 9, g = cv.getContext('2d');
+    cv.width = cv.height = 29 * z;
+    g.fillStyle = '#fff'; g.fillRect(0, 0, cv.width, cv.height); g.fillStyle = '#000';
+    m.forEach((row, y) => row.forEach((v, x) => { if (v) g.fillRect((x + 4) * z, (y + 4) * z, z, z); }));
+  }
+  function load() { return get('api/homekit').then(draw).catch(() => {}); }
+  draw(null); load();
+  const timer = setInterval(load, 2000);
+  scr._dispose = () => clearInterval(timer);
   push(scr);
 }
 

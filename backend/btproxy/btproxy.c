@@ -545,7 +545,19 @@ static void status(void)
     }
     t = n; last = g_adverts;
 }
+#define MD_TYPE "_esphomelib._tcp.local"      /* found by Home Assistant's ESPHome integration */
+#define MD_PORT PORT
+#define MD_INST g_name
+#define MD_HOST g_name
+#define MD_IFENV "BTPROXY_IF"
 #include "mdns.inc.c"
+static void md_txts(buf_t *d)
+{
+    char mac[16] = "";
+    for (const char *p = g_mac; *p && strlen(mac) < 12; p++) if (*p != ':') { size_t n = strlen(mac); mac[n] = *p | (*p > '9' ? 0x20 : 0); mac[n + 1] = 0; }
+    md_txt(d, "friendly_name", g_friendly); md_txt(d, "version", "2026.12.0"); md_txt(d, "mac", mac); md_txt(d, "network", "wifi");
+    md_txt(d, "project_name", "robolegion.qingping-air-monitor-2"); md_txt(d, "project_version", g_ver);
+}
 static void on_sig(int s) { if (s == SIGUSR1) g_pause = 1; else g_stop = 1; }
 
 int main(void)

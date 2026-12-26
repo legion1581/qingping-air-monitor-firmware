@@ -1,13 +1,15 @@
 /*
- * mdns.inc.c: announces the proxy as an ESPHome device, <name>._esphomelib._tcp.local, so Home
- * Assistant finds it, and finds it again after a restart or an address change. Own host name with
- * an IPv4 address only: Home Assistant stores the address it is given, and one running in a
- * container often has no way to reach an IPv6 one. systemd-resolved keeps answering for the
- * monitor's host name; both listen on 5353.
+ * mdns.inc.c: announces one service on the network (mDNS), and again after a restart or an address
+ * change. Own host name with an IPv4 address only: Home Assistant stores the address it is given,
+ * and one running in a container often has no way to reach an IPv6 one. systemd-resolved keeps
+ * answering for the monitor's host name; all of them listen on 5353.
+ *
+ * Shared by btproxy and homekit. The program defines before the include:
+ *   MD_TYPE (service type), MD_PORT, MD_INST (instance name, without dots), MD_HOST (host name),
+ *   MD_IFENV (environment variable that overrides wlan0), and md_txts(buf_t *) for the TXT record.
  */
 #include <net/if.h>
 
-#define MD_TYPE "_esphomelib._tcp.local"
 static int md_fd = -1, md_say, md_due;     /* md_say: announcements left, md_due: a question to answer */
 static struct in_addr md_ip;
 static u64 md_sent, md_check;
@@ -28,17 +30,16 @@ static void md_txt(buf_t *b, const char *k, const char *v)
     char s[256]; u8 n = snprintf(s, 200, "%s=%s", k, v) < 200 ? strlen(s) : 199;
     bput(b, &n, 1); bput(b, s, n);
 }
+static void md_txts(buf_t *d);
 static void md_send(int bye)
 {
-    char inst[128], host[96], mac[16] = ""; buf_t b = {0}, d = {0};
+    char inst[128], host[96]; buf_t b = {0}, d = {0};
     if (md_fd < 0 || !md_ip.s_addr) return;
-    snprintf(inst, sizeof inst, "%s." MD_TYPE, g_name); snprintf(host, sizeof host, "%s.local", g_name);
-    for (const char *p = g_mac; *p && strlen(mac) < 12; p++) if (*p != ':') { size_t n = strlen(mac); mac[n] = *p | (*p > '9' ? 0x20 : 0); mac[n + 1] = 0; }
+    snprintf(inst, sizeof inst, "%s." MD_TYPE, MD_INST); snprintf(host, sizeof host, "%s.local", MD_HOST);
     md16(&b, 0); md16(&b, 0x8400); md16(&b, 0); md16(&b, 4); md16(&b, 0); md16(&b, 0);
     md_name(&d, inst); md_rr(&b, MD_TYPE, 12, 1, bye ? 0 : 4500, &d); d.n = 0;
-    md16(&d, 0); md16(&d, 0); md16(&d, PORT); md_name(&d, host); md_rr(&b, inst, 33, 0x8001, bye ? 0 : 120, &d); d.n = 0;
-    md_txt(&d, "friendly_name", g_friendly); md_txt(&d, "version", "2026.12.0"); md_txt(&d, "mac", mac); md_txt(&d, "network", "wifi");
-    md_txt(&d, "project_name", "robolegion.qingping-air-monitor-2"); md_txt(&d, "project_version", g_ver);
+    md16(&d, 0); md16(&d, 0); md16(&d, MD_PORT); md_name(&d, host); md_rr(&b, inst, 33, 0x8001, bye ? 0 : 120, &d); d.n = 0;
+    md_txts(&d);
     md_rr(&b, inst, 16, 0x8001, bye ? 0 : 4500, &d); d.n = 0;
     bput(&d, &md_ip, 4); md_rr(&b, host, 1, 0x8001, bye ? 0 : 120, &d);
     struct sockaddr_in to = {.sin_family = AF_INET, .sin_port = htons(5353), .sin_addr.s_addr = inet_addr("224.0.0.251")};
@@ -61,7 +62,7 @@ static int md_get(const u8 *p, int n, int o, char *out, int len)
 static void md_rx(void)
 {
     u8 p[1500]; ssize_t n; char inst[128], host[96], q[260];
-    snprintf(inst, sizeof inst, "%s." MD_TYPE, g_name); snprintf(host, sizeof host, "%s.local", g_name);
+    snprintf(inst, sizeof inst, "%s." MD_TYPE, MD_INST); snprintf(host, sizeof host, "%s.local", MD_HOST);
     while ((n = recv(md_fd, p, sizeof p, MSG_DONTWAIT)) >= 0) {
         if (n < 12 || p[2] & 0x80) continue;
         for (int o = 12, i = p[4] << 8 | p[5]; i > 0; i--) {
@@ -74,7 +75,7 @@ static void md_tick(u64 t)
 {
     if (!md_check || t - md_check >= 3000) {
         struct ifreq r = {0}; int s = socket(AF_INET, SOCK_DGRAM | SOCK_CLOEXEC, 0); struct in_addr ip = {0};
-        const char *ifn = getenv("BTPROXY_IF"); snprintf(r.ifr_name, IFNAMSIZ, "%s", ifn ? ifn : "wlan0");
+        const char *ifn = getenv(MD_IFENV); snprintf(r.ifr_name, IFNAMSIZ, "%s", ifn ? ifn : "wlan0");
         if (!ioctl(s, SIOCGIFADDR, &r)) ip = ((struct sockaddr_in *)&r.ifr_addr)->sin_addr;
         close(s); md_check = t;
         if (ip.s_addr != md_ip.s_addr) {
@@ -88,7 +89,7 @@ static void md_tick(u64 t)
                 setsockopt(md_fd, IPPROTO_IP, IP_MULTICAST_IF, &ip, sizeof ip); setsockopt(md_fd, IPPROTO_IP, IP_MULTICAST_TTL, &ttl, 1);
                 if (bind(md_fd, (void *)&a, sizeof a) || setsockopt(md_fd, IPPROTO_IP, IP_ADD_MEMBERSHIP, &m, sizeof m)) {
                     lg("mdns: %s", strerror(errno)); close(md_fd); md_fd = -1; md_ip.s_addr = 0;   /* tried again in 3 s */
-                } else { md_say = 3; md_sent = 0; lg("announced as %s.local, %s", g_name, inet_ntoa(ip)); }
+                } else { md_say = 3; md_sent = 0; lg("announced as %s.local, %s", MD_HOST, inet_ntoa(ip)); }
             }
         }
     }

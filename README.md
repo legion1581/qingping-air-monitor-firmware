@@ -4,7 +4,7 @@
 
 A custom firmware for the **Qingping Air Monitor 2** (CGS2), built on Debian 13 with a 6.1 kernel and a
 web interface drawn by WPE WebKit on the Mali GPU, at 50–60 fps. It works without Qingping's cloud
-and talks to Home Assistant over MQTT. Updates arrive over Wi-Fi from this repository's releases.
+and talks to Home Assistant (over MQTT) and Apple HomeKit. Updates arrive over Wi-Fi from this repository's releases.
 
 How it was made, step by step: [the article series on RoboLegion](https://robolegion.com/tag/qingping/).
 
@@ -32,6 +32,10 @@ How it was made, step by step: [the article series on RoboLegion](https://robole
   button and messages shown on the screen (with a chime, silent in a dark room if you like).
   New firmware shows up as an update in Home Assistant, with its release notes: press
   **Install** there and watch the progress.
+- **Apple HomeKit:** the Home app on iPhone, iPad and Mac reads the monitor directly: temperature,
+  humidity, CO₂, air quality (PM2.5, PM10, VOC), light and battery. Switch it on in *Settings →
+  Connections → Apple HomeKit* and scan the QR code. The accessory is not certified by Apple, so the
+  Home app asks you to confirm that once. Off by default.
 - **Outdoor readings:** pick an outdoor temperature and humidity sensor from Home Assistant; the
   main tile shows them next to the indoor values, and their history pages split into Indoor and
   Outdoor charts.
@@ -87,6 +91,8 @@ and edit `/etc`. Set `PERSIST=1` in the same file to keep those changes across r
 
 The code in [`ui/`](ui) and [`backend/`](backend) is under the [MIT licence](LICENSE), except
 [`backend/common/third_party/sensirion_gas_index`](backend/common/third_party/sensirion_gas_index),
-Sensirion's gas index algorithm (BSD 3-Clause), and [`ui/fonts`](ui/fonts), Google's Material Icons
+Sensirion's gas index algorithm (BSD 3-Clause),
+[`backend/common/third_party/monocypher`](backend/common/third_party/monocypher), the Monocypher
+crypto library (BSD 2-Clause or CC0), and [`ui/fonts`](ui/fonts), Google's Material Icons
 (Apache 2.0). The release images also contain Debian, the Linux
 kernel, WPE WebKit and other software under their own licences.

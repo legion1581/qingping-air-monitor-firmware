@@ -37,7 +37,7 @@ static setting_t S[] = {
     {"wx_lat", ""}, {"wx_lon", ""}, {"wx_name", ""}, {"wx_fx", "1"},
     {"cruise", "0"}, {"cruise_s", "30"}, {"cruise_fx", "fade"},
     {"pixel_shift", "1"}, {"phone", "0"}, {"sip_server", ""}, {"sip_user", ""}, {"sip_pass", ""}, {"phone_answer", "manual"}, {"ringtone", "trill"},
-    {"bt_proxy", "0"},
+    {"bt_proxy", "0"}, {"homekit", "0"},
 };
 #define NS ((int)(sizeof S / sizeof S[0]))
 
@@ -347,6 +347,7 @@ static void btproxy_apply(int boot)
     const char *a[] = {"/usr/bin/systemctl", !on ? "stop" : boot ? "start" : "restart", "--no-block", "qpam-btproxy.service", NULL};
     spawn(a);
 }
+static void homekit_apply(int boot);
 static void btproxy_aside(void)     /* in a child, just before bluetoothctl */
 {
     if (sint("bt_proxy") && system("/usr/bin/systemctl kill -s USR1 qpam-btproxy.service >/dev/null 2>&1")) {}
@@ -504,6 +505,7 @@ static void settings_apply(const char *k)
     else if (!strncmp(k, "mqtt", 4)) mqtt_kick();
     else if (!strcmp(k, "phone") || !strncmp(k, "sip_", 4) || !strcmp(k, "phone_answer") || !strcmp(k, "ringtone")) phone_apply();
     else if (!strcmp(k, "bt_proxy")) btproxy_apply(0);
+    else if (!strcmp(k, "homekit")) homekit_apply(0);
     else if (!strcmp(k, "auto_bright")) { g_auto = sint("auto_bright"); }
 }
 
@@ -529,6 +531,7 @@ static void settings_boot(void)
     apply_adb_x(1);
     apply_ssh_x(1);
     btproxy_apply(1);
+    homekit_apply(1);
     air_co2_asc(sint("co2_asc"));
     chime_make();
 }

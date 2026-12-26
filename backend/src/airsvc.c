@@ -385,6 +385,7 @@ static int settings_saved_brightness(void) { return atoi(sfind("brightness")->va
 static void write_bl0(void) { int fd = open("/sys/class/backlight/backlight/brightness", O_WRONLY);
     if (fd >= 0) { if (write(fd, "0", 1) < 0) {} close(fd); } }
 #include "mqtt.inc.c"
+#include "homekit.inc.c"
 #include "ota.inc.c"
 #include "weather.inc.c"
 #include "phone.inc.c"
@@ -464,7 +465,7 @@ static int handle(int fd)
         }
         mqtt_dirty();
         bprintf(&b, "{\"brightness\":%d,\"auto\":%d}", air_get_brightness(), g_auto);
-    } else if (!custom_route(url, q, &b) && !settings_route(url, q, &b)) {
+    } else if (!custom_route(url, q, &b) && !homekit_route(url, &b) && !settings_route(url, q, &b)) {
         serve_file(fd, url);
         return 0;
     }

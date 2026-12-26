@@ -192,6 +192,17 @@ static void screen_set(int on)
     rev++;
 }
 
+/* a message over the interface: wakes the screen, with the chime unless it is a quiet night */
+static void show_message(const char *v)
+{
+    snprintf(g_msg, sizeof g_msg, "%.*s", (int)sizeof g_msg - 1, v);
+    for (char *c = g_msg; *c; c++) if ((unsigned char)*c < 0x20) *c = ' ';
+    g_msg_id++;
+    screen_set(1);
+    int dark = snap.lux >= 0 && snap.lux < 3;
+    if (!(sint("quiet_night") && dark)) play_chime();
+    rev++;
+}
 static void mq_command(const char *leaf, const char *v)
 {
     int on = !strcasecmp(v, "ON") || !strcmp(v, "1");
@@ -204,13 +215,7 @@ static void mq_command(const char *leaf, const char *v)
     else if (!strcmp(leaf, "update")) { ota_from_mqtt(v); return; }
     else if (!strcmp(leaf, "update_check")) { ota_from_mqtt("check"); return; }
     else if (!strcmp(leaf, "message")) {
-        snprintf(g_msg, sizeof g_msg, "%.*s", (int)sizeof g_msg - 1, v);
-        for (char *c = g_msg; *c; c++) if ((unsigned char)*c < 0x20) *c = ' ';
-        g_msg_id++;
-        screen_set(1);
-        int dark = snap.lux >= 0 && snap.lux < 3;
-        if (!(sint("quiet_night") && dark)) play_chime();
-        rev++;
+        show_message(v);
     } else return;
     mq_dirty = 1;
 }
